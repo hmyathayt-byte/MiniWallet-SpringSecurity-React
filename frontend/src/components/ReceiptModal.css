@@ -1,0 +1,55 @@
+.receipt-modal-card {
+  max-width: 620px;
+}
+
+.receipt-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  margin-bottom: 14px;
+}
+
+.receipt-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.receipt-meta-item span {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.receipt-meta-item strong {
+  font-size: 0.87rem;
+  color: var(--text-primary);
+}
+
+.text-emerald {
+  color: var(--accent-emerald) !important;
+}
+
+.receipt-image-frame {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-canvas);
+  padding: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-height: 400px;
+  overflow: hidden;
+}
+
+.receipt-image-frame img {
+  max-width: 100%;
+  max-height: 375px;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}

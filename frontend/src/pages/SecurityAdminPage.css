@@ -1,0 +1,33 @@
+.sec-section {
+  margin-bottom: 24px;
+}
+
+.containment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.severity-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.severity-LOW {
+  background: var(--text-secondary);
+}
+
+.severity-MEDIUM {
+  background: var(--accent-sky);
+}
+
+.severity-HIGH {
+  background: var(--accent-amber);
+}
+
+.severity-CRITICAL {
+  background: var(--accent-red);
+}
