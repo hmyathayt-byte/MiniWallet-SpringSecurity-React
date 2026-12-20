@@ -143,3 +143,9 @@ export interface ReportNotImplementedResponse {
   format: string;
   recordCount: number;
 }
+export interface AuthResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: UserProfile;
+}

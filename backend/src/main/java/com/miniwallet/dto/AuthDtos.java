@@ -131,4 +131,10 @@ public final class AuthDtos {
             LocalDateTime createdAt
     ) {
     }
+    public record AuthResponse(
+            String accessToken,
+            String tokenType,
+            long expiresIn,
+            UserProfileResponse user
+    ) {}   
 }

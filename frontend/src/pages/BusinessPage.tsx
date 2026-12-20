@@ -1,3 +1,4 @@
+
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -157,6 +158,7 @@ export const BusinessPage: React.FC = () => {
   const handleDeclineSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!decliningTx) return;
+
     setActionBusyId(decliningTx.id);
     try {
       await walletApi.declineDeposit(decliningTx.id, declineReason.trim());
@@ -205,36 +207,93 @@ export const BusinessPage: React.FC = () => {
     }
   };
 
-  const handleExportProfitStub = async (format: 'pdf' | 'csv') => {
-    try {
-      const res = await walletApi.exportReportStub('profit-by-user', {
-        sortBy: profitSortBy,
-        sortDir: profitSortDir,
-        format,
-      });
-      showToast(
-        `${res.message} (${res.format.toUpperCase()} • ${res.recordCount} user records ready)`,
-        'info'
-      );
-    } catch (err) {
-      showToast(extractApiError(err, 'Export stub request failed'), 'error');
-    }
-  };
+  const handleExportProfitPdf = async () => {
+  try {
+    const blob = await walletApi.exportProfitPdf({
+      sortBy: profitSortBy,
+      sortDir: profitSortDir,
+    });
 
-  const handleExportTransactionsStub = async (format: 'pdf' | 'csv') => {
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'profit-report.pdf';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => {
+      window.URL.revokeObjectURL(url);
+    }, 1000);
+
+    showToast('Profit PDF exported successfully!', 'success');
+  } catch (err) {
+    showToast(
+      extractApiError(err, 'Failed to export profit PDF'),
+      'error'
+    );
+  }
+};
+const handleExportProfitCsv = async () => {
+  try {
+    const blob = await walletApi.exportProfitCsv({
+      sortBy: profitSortBy,
+      sortDir: profitSortDir,
+    });
+
+    const url = window.URL.createObjectURL(
+      new Blob([blob], { type: 'text/csv;charset=utf-8;' })
+    );
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'profit-report.csv';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => {
+      window.URL.revokeObjectURL(url);
+    }, 1000);
+
+    showToast('Profit CSV exported successfully!', 'success');
+  } catch (err) {
+    showToast(
+      extractApiError(err, 'Failed to export profit CSV'),
+      'error'
+    );
+  }
+};
+  const handleExportTransactions = async () => {
     try {
-      const res = await walletApi.exportReportStub('transactions', {
-        userId: selectedUserFilter?.userId,
+      const blob = await walletApi.exportTransactionsPdf({
+        status: txStatusFilter,
+        type: txTypeFilter,
+        userId: selectedUserFilter?.userId ?? undefined,
         startDate: txStartDate || undefined,
         endDate: txEndDate || undefined,
-        format,
       });
-      showToast(
-        `${res.message} (${res.format.toUpperCase()} • ${res.recordCount} transaction records ready)`,
-        'info'
-      );
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+
+      link.href = url;
+      link.download = 'transactions-report.pdf';
+
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+
+      window.setTimeout(() => {
+        window.URL.revokeObjectURL(url);
+      }, 1000);
+
+      showToast('Transactions PDF exported successfully!', 'success');
     } catch (err) {
-      showToast(extractApiError(err, 'Export stub request failed'), 'error');
+      showToast(extractApiError(err, 'Failed to export transactions PDF'), 'error');
     }
   };
 
@@ -279,7 +338,6 @@ export const BusinessPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Owner KPI Cards */}
       <section className="kpi-grid">
         <div className="kpi-card">
           <div className="kpi-label">Total Platform Profit (0.5% Fees)</div>
@@ -325,13 +383,11 @@ export const BusinessPage: React.FC = () => {
             {overview?.taxId ?? '—'}
           </div>
           <div className="kpi-hint">
-            {/* TODO: SECURITY - Apply field-level masking to taxId */}
             Fee Rate: {((overview?.feeRate ?? 0.005) * 100).toFixed(2)}% on transfers
           </div>
         </div>
       </section>
 
-      {/* Local Payment Deposit Verification Queue */}
       <section className="card business-section">
         <div className="card-header">
           <div>
@@ -476,7 +532,6 @@ export const BusinessPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Profit by User Analytics Section */}
       <section className="card business-section">
         <div className="card-header">
           <div>
@@ -490,7 +545,7 @@ export const BusinessPage: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => void handleExportProfitStub('pdf')}
+              onClick={() => void handleExportProfitPdf()}
             >
               <Download size={14} />
               <span>Export Profit Report (PDF)</span>
@@ -498,7 +553,7 @@ export const BusinessPage: React.FC = () => {
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={() => void handleExportProfitStub('csv')}
+              onClick={() => void handleExportProfitCsv()}
             >
               <Download size={14} />
               <span>CSV</span>
@@ -545,10 +600,7 @@ export const BusinessPage: React.FC = () => {
                   </span>
                 </th>
                 <th>Wallet Number</th>
-                <th
-                  className="sortable text-right"
-                  onClick={() => handleProfitHeaderSort('transactionCount')}
-                >
+                <th className="sortable text-right" onClick={() => handleProfitHeaderSort('transactionCount')}>
                   <span className="sort-th-content">
                     Tx Count <ArrowUpDown size={13} />
                   </span>
@@ -600,10 +652,7 @@ export const BusinessPage: React.FC = () => {
                       <td className="mono">{row.walletNumber}</td>
                       <td className="text-right mono">{row.transactionCount}</td>
                       <td className="text-right mono">{formatMmk(row.totalVolume)}</td>
-                      <td
-                        className="text-right mono"
-                        style={{ color: 'var(--accent-emerald)', fontWeight: 700 }}
-                      >
+                      <td className="text-right mono" style={{ color: 'var(--accent-emerald)', fontWeight: 700 }}>
                         {formatMmk(row.totalProfit)}
                       </td>
                       <td className="text-right mono" style={{ color: 'var(--text-secondary)' }}>
@@ -621,7 +670,6 @@ export const BusinessPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Platform Transaction Tracking Table */}
       <section className="card">
         <div className="card-header">
           <div>
@@ -635,7 +683,7 @@ export const BusinessPage: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => void handleExportTransactionsStub('pdf')}
+              onClick={() => void handleExportTransactions()}
             >
               <Download size={14} />
               <span>Export Transactions (PDF)</span>
@@ -643,10 +691,11 @@ export const BusinessPage: React.FC = () => {
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={() => void handleExportTransactionsStub('csv')}
+              disabled
+              title="Transactions CSV export is not implemented yet"
             >
               <Download size={14} />
-              <span>CSV</span>
+              <span>CSV (Coming Soon)</span>
             </button>
           </div>
         </div>
@@ -691,6 +740,7 @@ export const BusinessPage: React.FC = () => {
             value={txStartDate}
             onChange={(e) => setTxStartDate(e.target.value)}
           />
+
           <input
             type="date"
             className="form-input"
@@ -726,10 +776,7 @@ export const BusinessPage: React.FC = () => {
                     Amount <ArrowUpDown size={13} />
                   </span>
                 </th>
-                <th
-                  className="sortable text-right"
-                  onClick={() => handleTxHeaderSort('platformFee')}
-                >
+                <th className="sortable text-right" onClick={() => handleTxHeaderSort('platformFee')}>
                   <span className="sort-th-content">
                     Owner Fee <ArrowUpDown size={13} />
                   </span>
@@ -761,11 +808,7 @@ export const BusinessPage: React.FC = () => {
                       <div className="form-hint">{tx.attributedFullName}</div>
                     </td>
                     <td>
-                      <span
-                        className={`badge ${
-                          tx.type === 'DEPOSIT' ? 'badge-emerald' : 'badge-sky'
-                        }`}
-                      >
+                      <span className={`badge ${tx.type === 'DEPOSIT' ? 'badge-emerald' : 'badge-sky'}`}>
                         {tx.type}
                       </span>
                     </td>
@@ -795,9 +838,7 @@ export const BusinessPage: React.FC = () => {
                         {(tx.status === 'COMPLETED' || tx.status === 'FLAGGED') && (
                           <button
                             type="button"
-                            className={`btn btn-sm ${
-                              tx.status === 'FLAGGED' ? 'btn-secondary' : 'btn-amber'
-                            }`}
+                            className={`btn btn-sm ${tx.status === 'FLAGGED' ? 'btn-secondary' : 'btn-amber'}`}
                             disabled={actionBusyId === tx.id}
                             onClick={() => void handleToggleFlag(tx)}
                           >
@@ -829,7 +870,6 @@ export const BusinessPage: React.FC = () => {
         onClose={() => setSelectedReceiptTx(null)}
       />
 
-      {/* Decline Deposit Reason Modal */}
       {decliningTx && (
         <div className="modal-backdrop" onClick={() => setDecliningTx(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>

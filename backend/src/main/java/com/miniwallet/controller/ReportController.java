@@ -26,6 +26,8 @@ public class ReportController {
 
     @GetMapping("/transactions/export")
     public ResponseEntity<byte[]> exportTransactions(
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String type,
             @RequestParam(required = false) Long userId,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
@@ -40,7 +42,7 @@ public class ReportController {
         }
 
         byte[] pdf = reportService.generateTransactionsPdf(
-                userId, startDate, endDate
+                status, type, userId, startDate, endDate
         );
 
         return ResponseEntity.ok()
@@ -51,7 +53,6 @@ public class ReportController {
                 )
                 .body(pdf);
     }
-
 
 
     @GetMapping("/profit-by-user/export")

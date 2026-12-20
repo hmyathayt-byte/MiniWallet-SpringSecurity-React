@@ -92,72 +92,82 @@ public class ReportService {
            throw new IllegalStateException("Failed to generate profit PDF", e);
        }
     }
-
-@Transactional(readOnly = true)
-public byte[] generateTransactionsPdf(
-        Long userId,
-        LocalDate startDate,
-        LocalDate endDate
-) {
-    List<TransactionResponse> records = businessService.getAllTransactions(
-            null, null, userId, null, startDate, endDate, "createdAt", "desc"
-    );
-
-    List<Map<String, ?>> reportRows = new ArrayList<>();
-
-    for (TransactionResponse row : records) {
-        Map<String, Object> data = new LinkedHashMap<>();
-
-        data.put("id", row.id());
-        data.put("referenceCode", row.referenceCode());
-        data.put("type", row.type() == null ? "" : row.type().toString());
-        data.put("status", row.status() == null ? "" : row.status().toString());
-        data.put("amount", row.amount());
-        data.put("platformFee", row.platformFee());
-        data.put("netAmount", row.netAmount());
-        data.put("currency", row.currency());
-        data.put("senderUsername", row.senderUsername());
-        data.put("senderWalletNumber", row.senderWalletNumber());
-        data.put("receiverUsername", row.receiverUsername());
-        data.put("receiverWalletNumber", row.receiverWalletNumber());
-        data.put("description", row.description());
-        data.put("paymentMethod", row.paymentMethod());
-        data.put("createdAt",
-                row.createdAt() == null ? "" : row.createdAt().toString());
-
-        reportRows.add(data);
-    }
-
-    try (InputStream inputStream =
-            getClass().getResourceAsStream("/reports/transactions_report.jrxml")) {
-
-        if (inputStream == null) {
-            throw new IllegalStateException(
-                    "transactions_report.jrxml not found in resources/reports"
-            );
-        }
-
-        JasperReport jasperReport =
-                JasperCompileManager.compileReport(inputStream);
-
-        JRMapCollectionDataSource dataSource =
-                new JRMapCollectionDataSource(reportRows);
-
-        JasperPrint jasperPrint = JasperFillManager.fillReport(
-                jasperReport,
-                new HashMap<>(),
-                dataSource
+    @Transactional(readOnly = true)
+    public byte[] generateTransactionsPdf(
+            String status,
+            String type,
+            Long userId,
+            LocalDate startDate,
+            LocalDate endDate
+    ) {
+        List<TransactionResponse> records = businessService.getAllTransactions(
+                status,
+                type,
+                userId,
+                null,
+                startDate,
+                endDate,
+                "createdAt",
+                "desc"
         );
 
-        return JasperExportManager.exportReportToPdf(jasperPrint);
+        List<Map<String, ?>> reportRows = new ArrayList<>();
 
-} catch (JRException | IOException e) {
-    e.printStackTrace();
-    throw new IllegalStateException(
-            "Failed to generate transactions PDF: " + e.getMessage(), e
-    );
-}
-}
+        for (TransactionResponse row : records) {
+            Map<String, Object> data = new LinkedHashMap<>();
+
+            data.put("id", row.id());
+            data.put("referenceCode", row.referenceCode());
+            data.put("type", row.type() == null ? "" : row.type().toString());
+            data.put("status", row.status() == null ? "" : row.status().toString());
+            data.put("amount", row.amount());
+            data.put("platformFee", row.platformFee());
+            data.put("netAmount", row.netAmount());
+            data.put("currency", row.currency());
+            data.put("senderUsername", row.senderUsername());
+            data.put("senderWalletNumber", row.senderWalletNumber());
+            data.put("receiverUsername", row.receiverUsername());
+            data.put("receiverWalletNumber", row.receiverWalletNumber());
+            data.put("description", row.description());
+            data.put("paymentMethod", row.paymentMethod());
+            data.put(
+                    "createdAt",
+                    row.createdAt() == null ? "" : row.createdAt().toString()
+            );
+
+            reportRows.add(data);
+        }
+
+        try (InputStream inputStream =
+                     getClass().getResourceAsStream("/reports/transactions_report.jrxml")) {
+
+            if (inputStream == null) {
+                throw new IllegalStateException(
+                        "transactions_report.jrxml not found in resources/reports"
+                );
+            }
+
+            JasperReport jasperReport =
+                    JasperCompileManager.compileReport(inputStream);
+
+            JRMapCollectionDataSource dataSource =
+                    new JRMapCollectionDataSource(reportRows);
+
+            JasperPrint jasperPrint = JasperFillManager.fillReport(
+                    jasperReport,
+                    new HashMap<>(),
+                    dataSource
+            );
+
+            return JasperExportManager.exportReportToPdf(jasperPrint);
+
+        } catch (JRException | IOException e) {
+            throw new IllegalStateException(
+                    "Failed to generate transactions PDF: " + e.getMessage(),
+                    e
+            );
+        }
+    }
 
 @Transactional(readOnly = true)
 public byte[] generateProfitCsv() {

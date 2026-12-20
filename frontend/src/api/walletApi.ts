@@ -1,7 +1,9 @@
+
 import axiosClient, { API_BASE_URL } from './axiosClient';
 import type {
   AccountStatus,
   AdminUserWallet,
+  AuthResponse,
   BusinessOverview,
   OtpDispatchResponse,
   ReportNotImplementedResponse,
@@ -14,7 +16,6 @@ import type {
   WalletInfo,
   WalletStatus,
 } from '../types/models';
-
 export const walletApi = {
   // Auth
   getDemoUsers: async (): Promise<UserProfile[]> => {
@@ -22,10 +23,17 @@ export const walletApi = {
     return res.data;
   },
 
-  login: async (username: string, password: string): Promise<UserProfile> => {
-    const res = await axiosClient.post<UserProfile>('/api/auth/login', { username, password });
-    return res.data;
-  },
+ login: async (
+  username: string,
+  password: string
+): Promise<AuthResponse> => {
+  const res = await axiosClient.post<AuthResponse>(
+    '/api/auth/login',
+    { username, password }
+  );
+
+  return res.data;
+},
 
   sendSignupOtp: async (payload: {
     username: string;
@@ -38,15 +46,19 @@ export const walletApi = {
   },
 
   register: async (payload: {
-    username: string;
-    email: string;
-    fullName: string;
-    password: string;
-    otpCode: string;
-  }): Promise<UserProfile> => {
-    const res = await axiosClient.post<UserProfile>('/api/auth/register', payload);
-    return res.data;
-  },
+  username: string;
+  email: string;
+  fullName: string;
+  password: string;
+  otpCode: string;
+}): Promise<AuthResponse> => {
+  const res = await axiosClient.post<AuthResponse>(
+    '/api/auth/register',
+    payload
+  );
+
+  return res.data;
+},
 
   sendForgotPasswordOtp: async (email: string): Promise<OtpDispatchResponse> => {
     const res = await axiosClient.post<OtpDispatchResponse>('/api/auth/forgot-password/send-otp', { email });
@@ -152,7 +164,7 @@ export const walletApi = {
     const cleanParams: Record<string, string | number> = {};
     if (params.status && params.status !== 'ALL') cleanParams.status = params.status;
     if (params.type && params.type !== 'ALL') cleanParams.type = params.type;
-    if (params.userId) cleanParams.userId = params.userId;
+    if (params.userId !== undefined && params.userId !== null) cleanParams.userId = params.userId;
     if (params.search) cleanParams.search = params.search;
     if (params.startDate) cleanParams.startDate = params.startDate;
     if (params.endDate) cleanParams.endDate = params.endDate;
@@ -234,15 +246,82 @@ export const walletApi = {
     return res.data;
   },
 
-  // Report Stubs (expect HTTP 501 Not Implemented with dataset recordCount)
+  // Report Exports
+  exportProfitPdf: async (params: {
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
+}): Promise<Blob> => {
+  const res = await axiosClient.get<Blob>(
+    '/api/reports/profit-by-user/export',
+    {
+      params: {
+        ...params,
+        format: 'pdf',
+      },
+      responseType: 'blob',
+    }
+  );
+
+  return res.data;
+},
+exportProfitCsv: async (params: {
+  sortBy?: string;
+  sortDir?: 'asc' | 'desc';
+}): Promise<Blob> => {
+  const res = await axiosClient.get<Blob>(
+    '/api/reports/profit-by-user/export',
+    {
+      params: {
+        ...params,
+        format: 'csv',
+      },
+      responseType: 'blob',
+    }
+  );
+
+  return res.data;
+},
+  exportTransactionsPdf: async (params: {
+    status?: string;
+    type?: string;
+    userId?: number;
+    startDate?: string;
+    endDate?: string;
+  }): Promise<Blob> => {
+    const cleanParams: Record<string, string | number> = {};
+
+    if (params.status && params.status !== 'ALL') {
+      cleanParams.status = params.status;
+    }
+
+    if (params.type && params.type !== 'ALL') {
+      cleanParams.type = params.type;
+    }
+
+    if (params.userId !== undefined) cleanParams.userId = params.userId;
+    if (params.startDate) cleanParams.startDate = params.startDate;
+    if (params.endDate) cleanParams.endDate = params.endDate;
+
+    const res = await axiosClient.get<Blob>('/api/reports/transactions/export', {
+      params: cleanParams,
+      responseType: 'blob',
+    });
+
+    return res.data;
+  },
+
+  // Report Stubs
   exportReportStub: async (
     endpoint: 'transactions' | 'profit-by-user' | 'threats',
     params: Record<string, string | number | undefined>
   ): Promise<ReportNotImplementedResponse> => {
-    const res = await axiosClient.get<ReportNotImplementedResponse>(`/api/reports/${endpoint}/export`, {
-      params,
-      validateStatus: (status) => status === 200 || status === 501,
-    });
+    const res = await axiosClient.get<ReportNotImplementedResponse>(
+      `/api/reports/${endpoint}/export`,
+      {
+        params,
+        validateStatus: (status) => status === 200 || status === 501,
+      }
+    );
     return res.data;
   },
 };
