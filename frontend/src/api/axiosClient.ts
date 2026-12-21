@@ -13,11 +13,15 @@ const axiosClient = axios.create({
 
 axiosClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+    const isAuthEndpoint = config.url?.startsWith('/api/auth/');
 
-    if (token) {
-      config.headers = config.headers ?? {};
-      config.headers.Authorization = `Bearer ${token}`;
+    if (!isAuthEndpoint) {
+      const token = localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+
+      if (token) {
+        config.headers = config.headers ?? {};
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
 
     return config;

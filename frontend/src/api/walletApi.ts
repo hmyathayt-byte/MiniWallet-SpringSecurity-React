@@ -7,7 +7,7 @@ import type {
   AuthResponse,
   BusinessOverview,
   OtpDispatchResponse,
-  ReportNotImplementedResponse,
+
   SecurityEvent,
   SecurityOverview,
   Severity,
@@ -347,53 +347,69 @@ export const walletApi = {
     return res.data;
   },
 
-  // Actual PDF exports
+     // Actual PDF / CSV exports
+
   exportTransactionsPdf: async (params: {
     userId?: number;
     startDate?: string;
     endDate?: string;
     status?: string;
     type?: string;
-  }): Promise<Blob> => {
-    const res = await axiosClient.get(
+  } = {}): Promise<Blob> => {
+    const cleanParams: Record<string, string | number> = {};
+
+    if (params.userId !== undefined) {
+      cleanParams.userId = params.userId;
+    }
+
+    if (params.startDate) {
+      cleanParams.startDate = params.startDate;
+    }
+
+    if (params.endDate) {
+      cleanParams.endDate = params.endDate;
+    }
+
+    if (params.status && params.status !== 'ALL') {
+      cleanParams.status = params.status;
+    }
+
+    if (params.type && params.type !== 'ALL') {
+      cleanParams.type = params.type;
+    }
+
+    const res = await axiosClient.get<Blob>(
       '/api/reports/transactions/export',
       {
-        params,
+        params: cleanParams,
         responseType: 'blob',
       }
     );
+
     return res.data;
   },
 
-  exportProfitPdf: async (params: {
-    search?: string;
-    sortBy?: string;
-    sortDir?: 'asc' | 'desc';
-  } = {}): Promise<Blob> => {
-    const res = await axiosClient.get(
+  exportProfitCsv: async (): Promise<Blob> => {
+    const res = await axiosClient.get<Blob>(
       '/api/reports/profit-by-user/export',
       {
-        params,
+        params: { format: 'csv' },
         responseType: 'blob',
       }
     );
+
     return res.data;
   },
 
-  exportReportStub: async (
-  endpoint: 'transactions' | 'profit-by-user' | 'threats',
-  params: Record<string, string | number | undefined>
-): Promise<ReportNotImplementedResponse> => {
-  const res = await axiosClient.get<ReportNotImplementedResponse>(
-    `/api/reports/${endpoint}/export`,
-    {
-      params,
-      validateStatus: (status) => status === 200 || status === 501,
-    }
-  );
+  exportProfitPdf: async (): Promise<Blob> => {
+    const res = await axiosClient.get<Blob>(
+      '/api/reports/profit-by-user/export',
+      {
+        params: { format: 'pdf' },
+        responseType: 'blob',
+      }
+    );
 
-  console.log('Export API response:', res.data);
-
-  return res.data;
-},
+    return res.data;
+  },
 }
