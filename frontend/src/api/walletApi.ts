@@ -389,6 +389,63 @@ export const walletApi = {
     return res.data;
   },
 
+  exportTransactionsCsv: async (params: {
+    userId?: number;
+    startDate?: string;
+    endDate?: string;
+    status?: string;
+    type?: string;
+    search?: string;
+    sortBy?: string;
+    sortDir?: 'asc' | 'desc';
+  } = {}): Promise<Blob> => {
+    const cleanParams: Record<string, string | number> = {
+      format: 'csv',
+    };
+
+    if (params.userId !== undefined) {
+      cleanParams.userId = params.userId;
+    }
+
+    if (params.startDate) {
+      cleanParams.startDate = params.startDate;
+    }
+
+    if (params.endDate) {
+      cleanParams.endDate = params.endDate;
+    }
+
+    if (params.status && params.status !== 'ALL') {
+      cleanParams.status = params.status;
+    }
+
+    if (params.type && params.type !== 'ALL') {
+      cleanParams.type = params.type;
+    }
+
+    if (params.search) {
+      cleanParams.search = params.search;
+    }
+
+    if (params.sortBy) {
+      cleanParams.sortBy = params.sortBy;
+    }
+
+    if (params.sortDir) {
+      cleanParams.sortDir = params.sortDir;
+    }
+
+    const res = await axiosClient.get<Blob>(
+      '/api/reports/transactions/export',
+      {
+        params: cleanParams,
+        responseType: 'blob',
+      }
+    );
+
+    return res.data;
+  },
+
   exportProfitCsv: async (): Promise<Blob> => {
     const res = await axiosClient.get<Blob>(
       '/api/reports/profit-by-user/export',

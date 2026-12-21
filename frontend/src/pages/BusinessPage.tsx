@@ -229,6 +229,43 @@ const handleExportTransactions = async () => {
     );
   }
 };
+
+const handleExportTransactionsCsv = async () => {
+  try {
+    const blob = await walletApi.exportTransactionsCsv({
+      status: txStatusFilter,
+      type: txTypeFilter,
+      userId: selectedUserFilter?.userId ?? undefined,
+      search: txSearch || undefined,
+      startDate: txStartDate || undefined,
+      endDate: txEndDate || undefined,
+      sortBy: txSortBy,
+      sortDir: txSortDir,
+    });
+
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'transactions-report.csv';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => {
+      window.URL.revokeObjectURL(url);
+    }, 1000);
+
+    showToast('Transactions CSV downloaded successfully.', 'success');
+  } catch (err) {
+    showToast(
+      extractApiError(err, 'Transactions CSV export failed'),
+      'error'
+    );
+  }
+};
+
 const handleExportProfitPdf = async () => {
   try {
     const blob = await walletApi.exportProfitPdf();
@@ -686,15 +723,16 @@ const downloadPdf = (blob: Blob, filename: string) => {
               <Download size={14} />
               <span>Export Transactions (PDF)</span>
             </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              disabled
-              title="Transactions CSV export is not implemented yet"
-            >
-              <Download size={14} />
-              <span>CSV (Coming Soon)</span>
-            </button>
+            
+<button
+  type="button"
+  className="btn btn-ghost btn-sm"
+  onClick={() => void handleExportTransactionsCsv()}
+>
+  <Download size={14} />
+  <span>Export Transactions (CSV)</span>
+</button>
+
           </div>
         </div>
 
