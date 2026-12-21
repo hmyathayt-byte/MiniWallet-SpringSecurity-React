@@ -213,30 +213,55 @@ export const BusinessPage: React.FC = () => {
         format,
       });
       showToast(
-        `${res.message} (${res.format.toUpperCase()} • ${res.recordCount} user records ready)`,
-        'info'
-      );
+  `${res.message} (${format.toUpperCase()} • ${res.recordCount} user records ready)`,
+  'info'
+);
     } catch (err) {
       showToast(extractApiError(err, 'Export stub request failed'), 'error');
     }
   };
 
-  const handleExportTransactionsStub = async (format: 'pdf' | 'csv') => {
-    try {
-      const res = await walletApi.exportReportStub('transactions', {
-        userId: selectedUserFilter?.userId,
-        startDate: txStartDate || undefined,
-        endDate: txEndDate || undefined,
-        format,
-      });
-      showToast(
-        `${res.message} (${res.format.toUpperCase()} • ${res.recordCount} transaction records ready)`,
-        'info'
-      );
-    } catch (err) {
-      showToast(extractApiError(err, 'Export stub request failed'), 'error');
+  
+const handleExportTransactionsStub = async (format: 'pdf' | 'csv') => {
+  try {
+    if (format !== 'pdf') {
+      showToast('CSV export is not connected yet.', 'info');
+      return;
     }
-  };
+
+    const blob = await walletApi.exportTransactionsPdf({
+      userId: selectedUserFilter?.userId ?? undefined,
+      startDate: txStartDate || undefined,
+      endDate: txEndDate || undefined,
+    });
+
+    downloadPdf(blob, 'transactions-report.pdf');
+    showToast('Transactions PDF downloaded successfully.', 'success');
+  } catch (err) {
+    showToast(extractApiError(err, 'Transactions PDF export failed'), 'error');
+  }
+};
+const handleExportProfitPdf = async () => {
+  try {
+    const blob = await walletApi.exportProfitPdf();
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'profit-report.pdf';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showToast('Profit PDF downloaded successfully.', 'success');
+  } catch (err) {
+    showToast(extractApiError(err, 'Profit PDF export failed'), 'error');
+  }
+};
 
   const renderStatusBadge = (status: TransactionRecord['status']) => {
     switch (status) {
@@ -252,7 +277,21 @@ export const BusinessPage: React.FC = () => {
         return <span className="badge badge-muted">{status}</span>;
     }
   };
+const downloadPdf = (blob: Blob, filename: string) => {
+  const url = window.URL.createObjectURL(
+    new Blob([blob], { type: 'application/pdf' })
+  );
 
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  window.URL.revokeObjectURL(url);
+};
   return (
     <div>
       <div className="page-header">
@@ -490,7 +529,7 @@ export const BusinessPage: React.FC = () => {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => void handleExportProfitStub('pdf')}
+              onClick={() => void handleExportProfitPdf()}
             >
               <Download size={14} />
               <span>Export Profit Report (PDF)</span>

@@ -146,9 +146,9 @@ export const SecurityAdminPage: React.FC = () => {
         format,
       });
       showToast(
-        `${res.message} (${res.format.toUpperCase()} • ${res.recordCount} threat events ready)`,
-        'info'
-      );
+  `${res.message} (${format.toUpperCase()} • ${res.recordCount} user records ready)`,
+  'info'
+);
     } catch (err) {
       showToast(extractApiError(err, 'Threat export stub failed'), 'error');
     }

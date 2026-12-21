@@ -1,7 +1,10 @@
+
 import axios from 'axios';
 
 export const API_BASE_URL = 'http://localhost:8080';
+
 export const DEMO_USER_STORAGE_KEY = 'miniwallet_demo_user';
+export const ACCESS_TOKEN_STORAGE_KEY = 'miniwallet_access_token';
 
 const axiosClient = axios.create({
   baseURL: API_BASE_URL,
@@ -10,18 +13,13 @@ const axiosClient = axios.create({
 
 axiosClient.interceptors.request.use(
   (config) => {
-    // TODO: SECURITY - Attach Authorization Bearer JWT and X-XSRF-TOKEN
-    const rawUser = localStorage.getItem(DEMO_USER_STORAGE_KEY);
-    if (rawUser) {
-      try {
-        const parsed = JSON.parse(rawUser) as { id?: number };
-        if (parsed?.id) {
-          config.headers['X-Demo-User-Id'] = String(parsed.id);
-        }
-      } catch {
-        // Ignore malformed local storage
-      }
+    const token = localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+
+    if (token) {
+      config.headers = config.headers ?? {};
+      config.headers.Authorization = `Bearer ${token}`;
     }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -30,7 +28,16 @@ axiosClient.interceptors.request.use(
 axiosClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    // TODO: SECURITY - Handle 401 refresh rotation and 403 unauthorized redirect
+    if (error.response?.status === 401) {
+      console.error(
+        'Authentication failed: JWT token is missing, expired, or invalid.'
+      );
+    }
+
+    if (error.response?.status === 403) {
+      console.error('Access denied: insufficient permissions.');
+    }
+
     return Promise.reject(error);
   }
 );

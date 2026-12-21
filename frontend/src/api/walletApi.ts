@@ -1,7 +1,10 @@
+
 import axiosClient, { API_BASE_URL } from './axiosClient';
+
 import type {
   AccountStatus,
   AdminUserWallet,
+  AuthResponse,
   BusinessOverview,
   OtpDispatchResponse,
   ReportNotImplementedResponse,
@@ -22,8 +25,14 @@ export const walletApi = {
     return res.data;
   },
 
-  login: async (username: string, password: string): Promise<UserProfile> => {
-    const res = await axiosClient.post<UserProfile>('/api/auth/login', { username, password });
+  login: async (
+    username: string,
+    password: string
+  ): Promise<AuthResponse> => {
+    const res = await axiosClient.post<AuthResponse>(
+      '/api/auth/login',
+      { username, password }
+    );
     return res.data;
   },
 
@@ -33,7 +42,10 @@ export const walletApi = {
     fullName: string;
     password: string;
   }): Promise<OtpDispatchResponse> => {
-    const res = await axiosClient.post<OtpDispatchResponse>('/api/auth/register/send-otp', payload);
+    const res = await axiosClient.post<OtpDispatchResponse>(
+      '/api/auth/register/send-otp',
+      payload
+    );
     return res.data;
   },
 
@@ -44,40 +56,60 @@ export const walletApi = {
     password: string;
     otpCode: string;
   }): Promise<UserProfile> => {
-    const res = await axiosClient.post<UserProfile>('/api/auth/register', payload);
+    const res = await axiosClient.post<UserProfile>(
+      '/api/auth/register',
+      payload
+    );
     return res.data;
   },
 
-  sendForgotPasswordOtp: async (email: string): Promise<OtpDispatchResponse> => {
-    const res = await axiosClient.post<OtpDispatchResponse>('/api/auth/forgot-password/send-otp', { email });
+  sendForgotPasswordOtp: async (
+    email: string
+  ): Promise<OtpDispatchResponse> => {
+    const res = await axiosClient.post<OtpDispatchResponse>(
+      '/api/auth/forgot-password/send-otp',
+      { email }
+    );
     return res.data;
   },
 
-  verifyForgotPasswordOtp: async (email: string, otpCode: string): Promise<{ message: string }> => {
-    const res = await axiosClient.post<{ message: string }>('/api/auth/forgot-password/verify-otp', {
-      email,
-      otpCode,
-    });
+  verifyForgotPasswordOtp: async (
+    email: string,
+    otpCode: string
+  ): Promise<{ message: string }> => {
+    const res = await axiosClient.post<{ message: string }>(
+      '/api/auth/forgot-password/verify-otp',
+      { email, otpCode }
+    );
     return res.data;
   },
 
-  resetPassword: async (email: string, otpCode: string, newPassword: string): Promise<{ message: string }> => {
-    const res = await axiosClient.post<{ message: string }>('/api/auth/forgot-password/reset', {
-      email,
-      otpCode,
-      newPassword,
-    });
+  resetPassword: async (
+    email: string,
+    otpCode: string,
+    newPassword: string
+  ): Promise<{ message: string }> => {
+    const res = await axiosClient.post<{ message: string }>(
+      '/api/auth/forgot-password/reset',
+      { email, otpCode, newPassword }
+    );
     return res.data;
   },
 
   // Consumer Wallet
   getWalletByUserId: async (userId: number): Promise<WalletInfo> => {
-    const res = await axiosClient.get<WalletInfo>(`/api/wallet/user/${userId}`);
+    const res = await axiosClient.get<WalletInfo>(
+      `/api/wallet/user/${userId}`
+    );
     return res.data;
   },
 
-  getWalletTransactions: async (walletId: number): Promise<TransactionRecord[]> => {
-    const res = await axiosClient.get<TransactionRecord[]>(`/api/wallet/${walletId}/transactions`);
+  getWalletTransactions: async (
+    walletId: number
+  ): Promise<TransactionRecord[]> => {
+    const res = await axiosClient.get<TransactionRecord[]>(
+      `/api/wallet/${walletId}/transactions`
+    );
     return res.data;
   },
 
@@ -90,18 +122,26 @@ export const walletApi = {
     receiptFile: File;
   }): Promise<TransactionRecord> => {
     const formData = new FormData();
+
     formData.append('walletId', String(payload.walletId));
     formData.append('amount', payload.amount.toFixed(2));
     formData.append('paymentMethod', payload.paymentMethod);
     formData.append('last6Digits', payload.last6Digits);
+
     if (payload.description) {
       formData.append('description', payload.description);
     }
+
     formData.append('receipt', payload.receiptFile);
 
-    const res = await axiosClient.post<TransactionRecord>('/api/wallet/deposit', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
-    });
+    const res = await axiosClient.post<TransactionRecord>(
+      '/api/wallet/deposit',
+      formData,
+      {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      }
+    );
+
     return res.data;
   },
 
@@ -112,7 +152,10 @@ export const walletApi = {
     description?: string;
     idempotencyKey?: string;
   }): Promise<TransactionRecord> => {
-    const res = await axiosClient.post<TransactionRecord>('/api/wallet/transfer', payload);
+    const res = await axiosClient.post<TransactionRecord>(
+      '/api/wallet/transfer',
+      payload
+    );
     return res.data;
   },
 
@@ -120,13 +163,19 @@ export const walletApi = {
     if (typeof relativeOrId === 'number') {
       return `${API_BASE_URL}/api/wallet/transactions/${relativeOrId}/receipt`;
     }
-    if (relativeOrId.startsWith('http')) return relativeOrId;
+
+    if (relativeOrId.startsWith('http')) {
+      return relativeOrId;
+    }
+
     return `${API_BASE_URL}${relativeOrId}`;
   },
 
   // Business / Platform Owner Portal
   getBusinessOverview: async (): Promise<BusinessOverview> => {
-    const res = await axiosClient.get<BusinessOverview>('/api/business/overview');
+    const res = await axiosClient.get<BusinessOverview>(
+      '/api/business/overview'
+    );
     return res.data;
   },
 
@@ -135,7 +184,10 @@ export const walletApi = {
     sortDir?: 'asc' | 'desc';
     search?: string;
   }): Promise<UserProfitSummary[]> => {
-    const res = await axiosClient.get<UserProfitSummary[]>('/api/business/profit-by-user', { params });
+    const res = await axiosClient.get<UserProfitSummary[]>(
+      '/api/business/profit-by-user',
+      { params }
+    );
     return res.data;
   },
 
@@ -150,48 +202,94 @@ export const walletApi = {
     sortDir?: 'asc' | 'desc';
   }): Promise<TransactionRecord[]> => {
     const cleanParams: Record<string, string | number> = {};
-    if (params.status && params.status !== 'ALL') cleanParams.status = params.status;
-    if (params.type && params.type !== 'ALL') cleanParams.type = params.type;
-    if (params.userId) cleanParams.userId = params.userId;
-    if (params.search) cleanParams.search = params.search;
-    if (params.startDate) cleanParams.startDate = params.startDate;
-    if (params.endDate) cleanParams.endDate = params.endDate;
-    if (params.sortBy) cleanParams.sortBy = params.sortBy;
-    if (params.sortDir) cleanParams.sortDir = params.sortDir;
 
-    const res = await axiosClient.get<TransactionRecord[]>('/api/business/transactions', {
-      params: cleanParams,
-    });
+    if (params.status && params.status !== 'ALL') {
+      cleanParams.status = params.status;
+    }
+
+    if (params.type && params.type !== 'ALL') {
+      cleanParams.type = params.type;
+    }
+
+    if (params.userId) {
+      cleanParams.userId = params.userId;
+    }
+
+    if (params.search) {
+      cleanParams.search = params.search;
+    }
+
+    if (params.startDate) {
+      cleanParams.startDate = params.startDate;
+    }
+
+    if (params.endDate) {
+      cleanParams.endDate = params.endDate;
+    }
+
+    if (params.sortBy) {
+      cleanParams.sortBy = params.sortBy;
+    }
+
+    if (params.sortDir) {
+      cleanParams.sortDir = params.sortDir;
+    }
+
+    const res = await axiosClient.get<TransactionRecord[]>(
+      '/api/business/transactions',
+      { params: cleanParams }
+    );
+
     return res.data;
   },
 
-  toggleTransactionFlag: async (transactionId: number): Promise<TransactionRecord> => {
-    const res = await axiosClient.patch<TransactionRecord>(`/api/business/transactions/${transactionId}/flag`);
+  toggleTransactionFlag: async (
+    transactionId: number
+  ): Promise<TransactionRecord> => {
+    const res = await axiosClient.patch<TransactionRecord>(
+      `/api/business/transactions/${transactionId}/flag`
+    );
     return res.data;
   },
 
-  getBusinessDeposits: async (status: string, search?: string): Promise<TransactionRecord[]> => {
-    const res = await axiosClient.get<TransactionRecord[]>('/api/business/deposits', {
-      params: { status, search: search || undefined },
-    });
+  getBusinessDeposits: async (
+    status: string,
+    search?: string
+  ): Promise<TransactionRecord[]> => {
+    const res = await axiosClient.get<TransactionRecord[]>(
+      '/api/business/deposits',
+      {
+        params: { status, search: search || undefined },
+      }
+    );
     return res.data;
   },
 
-  confirmDeposit: async (transactionId: number): Promise<TransactionRecord> => {
-    const res = await axiosClient.patch<TransactionRecord>(`/api/business/deposits/${transactionId}/confirm`);
+  confirmDeposit: async (
+    transactionId: number
+  ): Promise<TransactionRecord> => {
+    const res = await axiosClient.patch<TransactionRecord>(
+      `/api/business/deposits/${transactionId}/confirm`
+    );
     return res.data;
   },
 
-  declineDeposit: async (transactionId: number, reason: string): Promise<TransactionRecord> => {
-    const res = await axiosClient.patch<TransactionRecord>(`/api/business/deposits/${transactionId}/decline`, {
-      reason,
-    });
+  declineDeposit: async (
+    transactionId: number,
+    reason: string
+  ): Promise<TransactionRecord> => {
+    const res = await axiosClient.patch<TransactionRecord>(
+      `/api/business/deposits/${transactionId}/decline`,
+      { reason }
+    );
     return res.data;
   },
 
   // Security Admin Portal
   getSecurityOverview: async (): Promise<SecurityOverview> => {
-    const res = await axiosClient.get<SecurityOverview>('/api/admin/security/overview');
+    const res = await axiosClient.get<SecurityOverview>(
+      '/api/admin/security/overview'
+    );
     return res.data;
   },
 
@@ -199,7 +297,10 @@ export const walletApi = {
     severity?: string;
     eventType?: string;
   }): Promise<SecurityEvent[]> => {
-    const res = await axiosClient.get<SecurityEvent[]>('/api/admin/security/events', { params });
+    const res = await axiosClient.get<SecurityEvent[]>(
+      '/api/admin/security/events',
+      { params }
+    );
     return res.data;
   },
 
@@ -211,38 +312,89 @@ export const walletApi = {
     endpoint?: string;
     details?: string;
   }): Promise<SecurityEvent> => {
-    const res = await axiosClient.post<SecurityEvent>('/api/admin/security/events/simulate', payload ?? {});
+    const res = await axiosClient.post<SecurityEvent>(
+      '/api/admin/security/events/simulate',
+      payload ?? {}
+    );
     return res.data;
   },
 
   getAdminUsers: async (): Promise<AdminUserWallet[]> => {
-    const res = await axiosClient.get<AdminUserWallet[]>('/api/admin/security/users');
+    const res = await axiosClient.get<AdminUserWallet[]>(
+      '/api/admin/security/users'
+    );
     return res.data;
   },
 
-  updateUserAccountStatus: async (userId: number, status: AccountStatus): Promise<AdminUserWallet> => {
-    const res = await axiosClient.patch<AdminUserWallet>(`/api/admin/security/users/${userId}/status`, {
-      status,
-    });
+  updateUserAccountStatus: async (
+    userId: number,
+    status: AccountStatus
+  ): Promise<AdminUserWallet> => {
+    const res = await axiosClient.patch<AdminUserWallet>(
+      `/api/admin/security/users/${userId}/status`,
+      { status }
+    );
     return res.data;
   },
 
-  updateWalletStatus: async (walletId: number, status: WalletStatus): Promise<AdminUserWallet> => {
-    const res = await axiosClient.patch<AdminUserWallet>(`/api/admin/security/wallets/${walletId}/status`, {
-      status,
-    });
+  updateWalletStatus: async (
+    walletId: number,
+    status: WalletStatus
+  ): Promise<AdminUserWallet> => {
+    const res = await axiosClient.patch<AdminUserWallet>(
+      `/api/admin/security/wallets/${walletId}/status`,
+      { status }
+    );
     return res.data;
   },
 
-  // Report Stubs (expect HTTP 501 Not Implemented with dataset recordCount)
+  // Actual PDF exports
+  exportTransactionsPdf: async (params: {
+    userId?: number;
+    startDate?: string;
+    endDate?: string;
+    status?: string;
+    type?: string;
+  }): Promise<Blob> => {
+    const res = await axiosClient.get(
+      '/api/reports/transactions/export',
+      {
+        params,
+        responseType: 'blob',
+      }
+    );
+    return res.data;
+  },
+
+  exportProfitPdf: async (params: {
+    search?: string;
+    sortBy?: string;
+    sortDir?: 'asc' | 'desc';
+  } = {}): Promise<Blob> => {
+    const res = await axiosClient.get(
+      '/api/reports/profit-by-user/export',
+      {
+        params,
+        responseType: 'blob',
+      }
+    );
+    return res.data;
+  },
+
   exportReportStub: async (
-    endpoint: 'transactions' | 'profit-by-user' | 'threats',
-    params: Record<string, string | number | undefined>
-  ): Promise<ReportNotImplementedResponse> => {
-    const res = await axiosClient.get<ReportNotImplementedResponse>(`/api/reports/${endpoint}/export`, {
+  endpoint: 'transactions' | 'profit-by-user' | 'threats',
+  params: Record<string, string | number | undefined>
+): Promise<ReportNotImplementedResponse> => {
+  const res = await axiosClient.get<ReportNotImplementedResponse>(
+    `/api/reports/${endpoint}/export`,
+    {
       params,
       validateStatus: (status) => status === 200 || status === 501,
-    });
-    return res.data;
-  },
-};
+    }
+  );
+
+  console.log('Export API response:', res.data);
+
+  return res.data;
+},
+}
