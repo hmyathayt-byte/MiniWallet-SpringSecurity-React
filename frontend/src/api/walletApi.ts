@@ -17,7 +17,6 @@ import type {
   WalletInfo,
   WalletStatus,
 } from '../types/models';
-
 export const walletApi = {
   // Auth
   getDemoUsers: async (): Promise<UserProfile[]> => {

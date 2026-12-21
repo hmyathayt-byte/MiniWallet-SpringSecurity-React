@@ -24,7 +24,7 @@ interface AuthContextValue {
   loadingDemoUsers: boolean;
   login: (username: string, password: string) => Promise<UserProfile>;
   logout: () => void;
-  setSessionUser: (user: UserProfile) => void;
+  setSessionUser: (auth: AuthResponse) => void;
   switchDemoUser: (usernameOrId: string | number) => Promise<void>;
   refreshDemoUsers: () => Promise<UserProfile[]>;
 }
@@ -33,6 +33,7 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 function readStoredUser(): UserProfile | null {
   try {
+    const token = localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
     const raw = localStorage.getItem(DEMO_USER_STORAGE_KEY);
     if (!raw) return null;
 
@@ -66,7 +67,9 @@ export const AuthProvider: React.FC<{
         JSON.stringify(nextUser)
       );
     } else {
+      setUser(null);
       localStorage.removeItem(DEMO_USER_STORAGE_KEY);
+      localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
     }
   }, []);
 
@@ -112,21 +115,19 @@ export const AuthProvider: React.FC<{
 
       return response.user;
     },
-    [persistUser]
+    [persistSession]
   );
 
   const logout = useCallback(() => {
-    localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
-    persistUser(null);
-
+    persistSession(null);
     showToast('Signed out successfully', 'info');
-  }, [persistUser, showToast]);
+  }, [persistSession, showToast]);
 
   const setSessionUser = useCallback(
-    (profile: UserProfile) => {
-      persistUser(profile);
+    (auth: AuthResponse) => {
+      persistSession(auth);
     },
-    [persistUser]
+    [persistSession]
   );
 
   const switchDemoUser = useCallback(

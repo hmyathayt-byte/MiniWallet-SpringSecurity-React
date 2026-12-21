@@ -1,3 +1,4 @@
+
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -157,6 +158,7 @@ export const BusinessPage: React.FC = () => {
   const handleDeclineSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!decliningTx) return;
+
     setActionBusyId(decliningTx.id);
     try {
       await walletApi.declineDeposit(decliningTx.id, declineReason.trim());
@@ -318,7 +320,6 @@ const downloadPdf = (blob: Blob, filename: string) => {
         </div>
       </div>
 
-      {/* Owner KPI Cards */}
       <section className="kpi-grid">
         <div className="kpi-card">
           <div className="kpi-label">Total Platform Profit (0.5% Fees)</div>
@@ -364,13 +365,11 @@ const downloadPdf = (blob: Blob, filename: string) => {
             {overview?.taxId ?? '—'}
           </div>
           <div className="kpi-hint">
-            {/* TODO: SECURITY - Apply field-level masking to taxId */}
             Fee Rate: {((overview?.feeRate ?? 0.005) * 100).toFixed(2)}% on transfers
           </div>
         </div>
       </section>
 
-      {/* Local Payment Deposit Verification Queue */}
       <section className="card business-section">
         <div className="card-header">
           <div>
@@ -515,7 +514,6 @@ const downloadPdf = (blob: Blob, filename: string) => {
         </div>
       </section>
 
-      {/* Profit by User Analytics Section */}
       <section className="card business-section">
         <div className="card-header">
           <div>
@@ -537,7 +535,7 @@ const downloadPdf = (blob: Blob, filename: string) => {
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={() => void handleExportProfitStub('csv')}
+              onClick={() => void handleExportProfitCsv()}
             >
               <Download size={14} />
               <span>CSV</span>
@@ -584,10 +582,7 @@ const downloadPdf = (blob: Blob, filename: string) => {
                   </span>
                 </th>
                 <th>Wallet Number</th>
-                <th
-                  className="sortable text-right"
-                  onClick={() => handleProfitHeaderSort('transactionCount')}
-                >
+                <th className="sortable text-right" onClick={() => handleProfitHeaderSort('transactionCount')}>
                   <span className="sort-th-content">
                     Tx Count <ArrowUpDown size={13} />
                   </span>
@@ -639,10 +634,7 @@ const downloadPdf = (blob: Blob, filename: string) => {
                       <td className="mono">{row.walletNumber}</td>
                       <td className="text-right mono">{row.transactionCount}</td>
                       <td className="text-right mono">{formatMmk(row.totalVolume)}</td>
-                      <td
-                        className="text-right mono"
-                        style={{ color: 'var(--accent-emerald)', fontWeight: 700 }}
-                      >
+                      <td className="text-right mono" style={{ color: 'var(--accent-emerald)', fontWeight: 700 }}>
                         {formatMmk(row.totalProfit)}
                       </td>
                       <td className="text-right mono" style={{ color: 'var(--text-secondary)' }}>
@@ -660,7 +652,6 @@ const downloadPdf = (blob: Blob, filename: string) => {
         </div>
       </section>
 
-      {/* Platform Transaction Tracking Table */}
       <section className="card">
         <div className="card-header">
           <div>
@@ -674,7 +665,7 @@ const downloadPdf = (blob: Blob, filename: string) => {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => void handleExportTransactionsStub('pdf')}
+              onClick={() => void handleExportTransactions()}
             >
               <Download size={14} />
               <span>Export Transactions (PDF)</span>
@@ -682,10 +673,11 @@ const downloadPdf = (blob: Blob, filename: string) => {
             <button
               type="button"
               className="btn btn-ghost btn-sm"
-              onClick={() => void handleExportTransactionsStub('csv')}
+              disabled
+              title="Transactions CSV export is not implemented yet"
             >
               <Download size={14} />
-              <span>CSV</span>
+              <span>CSV (Coming Soon)</span>
             </button>
           </div>
         </div>
@@ -730,6 +722,7 @@ const downloadPdf = (blob: Blob, filename: string) => {
             value={txStartDate}
             onChange={(e) => setTxStartDate(e.target.value)}
           />
+
           <input
             type="date"
             className="form-input"
@@ -765,10 +758,7 @@ const downloadPdf = (blob: Blob, filename: string) => {
                     Amount <ArrowUpDown size={13} />
                   </span>
                 </th>
-                <th
-                  className="sortable text-right"
-                  onClick={() => handleTxHeaderSort('platformFee')}
-                >
+                <th className="sortable text-right" onClick={() => handleTxHeaderSort('platformFee')}>
                   <span className="sort-th-content">
                     Owner Fee <ArrowUpDown size={13} />
                   </span>
@@ -800,11 +790,7 @@ const downloadPdf = (blob: Blob, filename: string) => {
                       <div className="form-hint">{tx.attributedFullName}</div>
                     </td>
                     <td>
-                      <span
-                        className={`badge ${
-                          tx.type === 'DEPOSIT' ? 'badge-emerald' : 'badge-sky'
-                        }`}
-                      >
+                      <span className={`badge ${tx.type === 'DEPOSIT' ? 'badge-emerald' : 'badge-sky'}`}>
                         {tx.type}
                       </span>
                     </td>
@@ -834,9 +820,7 @@ const downloadPdf = (blob: Blob, filename: string) => {
                         {(tx.status === 'COMPLETED' || tx.status === 'FLAGGED') && (
                           <button
                             type="button"
-                            className={`btn btn-sm ${
-                              tx.status === 'FLAGGED' ? 'btn-secondary' : 'btn-amber'
-                            }`}
+                            className={`btn btn-sm ${tx.status === 'FLAGGED' ? 'btn-secondary' : 'btn-amber'}`}
                             disabled={actionBusyId === tx.id}
                             onClick={() => void handleToggleFlag(tx)}
                           >
@@ -868,7 +852,6 @@ const downloadPdf = (blob: Blob, filename: string) => {
         onClose={() => setSelectedReceiptTx(null)}
       />
 
-      {/* Decline Deposit Reason Modal */}
       {decliningTx && (
         <div className="modal-backdrop" onClick={() => setDecliningTx(null)}>
           <div className="modal-card" onClick={(e) => e.stopPropagation()}>

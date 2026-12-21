@@ -39,22 +39,40 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
-  const handleVerifyAndRegister = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
-    try {
-      const created = await walletApi.register({ username, email, fullName, password, otpCode });
-      setSessionUser(created);
-      await refreshDemoUsers();
-      showToast(`Account & MMK wallet (${created.walletNumber}) created!`, 'success');
-      navigate('/wallet');
-    } catch (err) {
-      setError(extractApiError(err, 'OTP verification or registration failed'));
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  
+const handleVerifyAndRegister = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setError(null);
+  setSubmitting(true);
+
+  try {
+    const auth = await walletApi.register({
+      username,
+      email,
+      fullName,
+      password,
+      otpCode,
+    });
+
+    setSessionUser(auth);
+
+    await refreshDemoUsers();
+
+    showToast(
+      `Account & MMK wallet (${auth.user.walletNumber}) created!`,
+      'success'
+    );
+
+    navigate('/wallet');
+  } catch (err) {
+    setError(
+      extractApiError(err, 'OTP verification or registration failed')
+    );
+  } finally {
+    setSubmitting(false);
+  }
+};
+
 
   const handleResendOtp = async () => {
     setError(null);
