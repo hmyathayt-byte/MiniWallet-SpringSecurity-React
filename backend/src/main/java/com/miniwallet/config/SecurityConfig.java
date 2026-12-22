@@ -66,6 +66,7 @@ public class SecurityConfig {
 	            .build();
 	}
 
+
 @Bean
 public CorsConfigurationSource corsConfigurationSource() {
     CorsConfiguration config = new CorsConfiguration();
@@ -74,7 +75,8 @@ public CorsConfigurationSource corsConfigurationSource() {
         "http://localhost:5173",
         "http://localhost:5174",
         "http://localhost:5175",
-        "http://localhost:5176"
+        "http://localhost:5176",
+        "http://localhost:5177"
     ));
 
     config.setAllowedMethods(List.of(

@@ -1,3 +1,4 @@
+
 package com.miniwallet.service;
 
 import com.miniwallet.dto.BusinessDtos.UserProfitSummaryResponse;
@@ -13,12 +14,12 @@ import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.JasperReport;
 import net.sf.jasperreports.engine.data.JRMapCollectionDataSource;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -26,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -33,11 +35,16 @@ public class ReportService {
 
     private final BusinessService businessService;
     private final SecurityAdminService securityAdminService;
-    @Transactional(readOnly = true)
-    public byte[] generateProfitPdf() {
 
+    @Transactional(readOnly = true)
+    public byte[] generateProfitPdf(
+            String sortBy,
+            String sortDir,
+            String search,
+            Long userId
+    ) {
         List<UserProfitSummaryResponse> records =
-                businessService.getProfitByUser("profit", "desc", null);
+                getFilteredProfitRecords(sortBy, sortDir, search, userId);
 
         List<Map<String, ?>> reportRows = new ArrayList<>();
 
@@ -58,57 +65,109 @@ public class ReportService {
             data.put("avgFeePerTx", row.avgFeePerTx());
             data.put("lastTransactionAt",
                     row.lastTransactionAt() == null
-                            ? ""
-                            : row.lastTransactionAt().toString());
+                            ? "" : row.lastTransactionAt().toString());
 
             reportRows.add(data);
         }
 
         try (InputStream inputStream =
-                getClass().getResourceAsStream("/reports/profit_report.jrxml")) {
+                     getClass().getResourceAsStream("/reports/profit_report.jrxml")) {
 
-           if (inputStream == null) {
-               throw new IllegalStateException(
-                       "profit_report.jrxml not found in resources/reports");
-           }
+            if (inputStream == null) {
+                throw new IllegalStateException(
+                        "profit_report.jrxml not found in resources/reports");
+            }
 
-           JasperReport jasperReport =
-                   JasperCompileManager.compileReport(inputStream);
+            JasperReport jasperReport =
+                    JasperCompileManager.compileReport(inputStream);
 
-           JRMapCollectionDataSource dataSource =
-                   new JRMapCollectionDataSource(reportRows);
+            JRMapCollectionDataSource dataSource =
+                    new JRMapCollectionDataSource(reportRows);
 
-           JasperPrint jasperPrint =
-                   JasperFillManager.fillReport(
-                           jasperReport,
-                           new HashMap<>(),
-                           dataSource
-                   );
+            JasperPrint jasperPrint = JasperFillManager.fillReport(
+                    jasperReport,
+                    new HashMap<>(),
+                    dataSource
+            );
 
-           return JasperExportManager.exportReportToPdf(jasperPrint);
+            return JasperExportManager.exportReportToPdf(jasperPrint);
 
-       } catch (JRException | IOException e) {
-           e.printStackTrace();
-           throw new IllegalStateException("Failed to generate profit PDF", e);
-       }
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            throw new RuntimeException(
+                "Failed to generate profit PDF: " + e.getMessage(), e
+            );
+        }
     }
+
+    @Transactional(readOnly = true)
+    public byte[] generateProfitCsv(
+            String sortBy,
+            String sortDir,
+            String search,
+            Long userId
+    ) {
+        List<UserProfitSummaryResponse> records =
+                getFilteredProfitRecords(sortBy, sortDir, search, userId);
+
+        StringBuilder csv = new StringBuilder("\uFEFF");
+
+        csv.append("User ID,Username,Full Name,Wallet Number,")
+                .append("Wallet Status,Account Status,Transaction Count,")
+                .append("Total Volume,Total Profit,Average Fee Per Transaction,")
+                .append("Last Transaction At\n");
+
+        for (UserProfitSummaryResponse row : records) {
+            csv.append(csvCell(row.userId())).append(',')
+                    .append(csvCell(row.username())).append(',')
+                    .append(csvCell(row.fullName())).append(',')
+                    .append(csvCell(row.walletNumber())).append(',')
+                    .append(csvCell(row.walletStatus())).append(',')
+                    .append(csvCell(row.accountStatus())).append(',')
+                    .append(csvCell(row.transactionCount())).append(',')
+                    .append(csvCell(row.totalVolume())).append(',')
+                    .append(csvCell(row.totalProfit())).append(',')
+                    .append(csvCell(row.avgFeePerTx())).append(',')
+                    .append(csvCell(row.lastTransactionAt()))
+                    .append('\n');
+        }
+
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private List<UserProfitSummaryResponse> getFilteredProfitRecords(
+            String sortBy,
+            String sortDir,
+            String search,
+            Long userId
+    ) {
+        List<UserProfitSummaryResponse> records =
+                businessService.getProfitByUser(sortBy, sortDir, search);
+
+        if (userId == null) {
+            return records;
+        }
+
+        return records.stream()
+                .filter(row -> Objects.equals(row.userId(), userId))
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public byte[] generateTransactionsPdf(
             String status,
             String type,
             Long userId,
+            String search,
             LocalDate startDate,
-            LocalDate endDate
+            LocalDate endDate,
+            String sortBy,
+            String sortDir
     ) {
-        List<TransactionResponse> records = businessService.getAllTransactions(
-                status,
-                type,
-                userId,
-                null,
-                startDate,
-                endDate,
-                "createdAt",
-                "desc"
+        List<TransactionResponse> records = getFilteredTransactions(
+                status, type, userId, search,
+                startDate, endDate, sortBy, sortDir
         );
 
         List<Map<String, ?>> reportRows = new ArrayList<>();
@@ -130,10 +189,8 @@ public class ReportService {
             data.put("receiverWalletNumber", row.receiverWalletNumber());
             data.put("description", row.description());
             data.put("paymentMethod", row.paymentMethod());
-            data.put(
-                    "createdAt",
-                    row.createdAt() == null ? "" : row.createdAt().toString()
-            );
+            data.put("createdAt",
+                    row.createdAt() == null ? "" : row.createdAt().toString());
 
             reportRows.add(data);
         }
@@ -143,8 +200,7 @@ public class ReportService {
 
             if (inputStream == null) {
                 throw new IllegalStateException(
-                        "transactions_report.jrxml not found in resources/reports"
-                );
+                        "transactions_report.jrxml not found in resources/reports");
             }
 
             JasperReport jasperReport =
@@ -163,72 +219,98 @@ public class ReportService {
 
         } catch (JRException | IOException e) {
             throw new IllegalStateException(
-                    "Failed to generate transactions PDF: " + e.getMessage(),
-                    e
-            );
+                    "Failed to generate transactions PDF", e);
         }
     }
 
-@Transactional(readOnly = true)
-public byte[] generateProfitCsv() {
+    @Transactional(readOnly = true)
+    public byte[] generateTransactionsCsv(
+            String status,
+            String type,
+            Long userId,
+            String search,
+            LocalDate startDate,
+            LocalDate endDate,
+            String sortBy,
+            String sortDir
+    ) {
+        List<TransactionResponse> records = getFilteredTransactions(
+                status, type, userId, search,
+                startDate, endDate, sortBy, sortDir
+        );
 
-    List<UserProfitSummaryResponse> records =
-            businessService.getProfitByUser("profit", "desc", null);
+        StringBuilder csv = new StringBuilder("\uFEFF");
 
-    StringBuilder csv = new StringBuilder();
+        csv.append("ID,Reference Code,Type,Status,Amount,Platform Fee,")
+                .append("Net Amount,Currency,Sender Username,Sender Wallet,")
+                .append("Receiver Username,Receiver Wallet,Description,")
+                .append("Payment Method,Created At\n");
 
-    // UTF-8 BOM helps Excel display UTF-8 text correctly
-    csv.append('\uFEFF');
+        for (TransactionResponse tx : records) {
+            csv.append(csvCell(tx.id())).append(',')
+                    .append(csvCell(tx.referenceCode())).append(',')
+                    .append(csvCell(tx.type())).append(',')
+                    .append(csvCell(tx.status())).append(',')
+                    .append(csvCell(tx.amount())).append(',')
+                    .append(csvCell(tx.platformFee())).append(',')
+                    .append(csvCell(tx.netAmount())).append(',')
+                    .append(csvCell(tx.currency())).append(',')
+                    .append(csvCell(tx.senderUsername())).append(',')
+                    .append(csvCell(tx.senderWalletNumber())).append(',')
+                    .append(csvCell(tx.receiverUsername())).append(',')
+                    .append(csvCell(tx.receiverWalletNumber())).append(',')
+                    .append(csvCell(tx.description())).append(',')
+                    .append(csvCell(tx.paymentMethod())).append(',')
+                    .append(csvCell(tx.createdAt()))
+                    .append('\n');
+        }
 
-    // CSV column headers
-    csv.append("User ID,Username,Full Name,Wallet Number,")
-       .append("Wallet Status,Account Status,Transaction Count,")
-       .append("Total Volume,Total Profit,Average Fee Per Transaction,")
-       .append("Last Transaction At\n");
-
-    for (UserProfitSummaryResponse row : records) {
-        csv.append(csvCell(row.userId()))
-           .append(",").append(csvCell(row.username()))
-           .append(",").append(csvCell(row.fullName()))
-           .append(",").append(csvCell(row.walletNumber()))
-           .append(",").append(csvCell(row.walletStatus()))
-           .append(",").append(csvCell(row.accountStatus()))
-           .append(",").append(csvCell(row.transactionCount()))
-           .append(",").append(csvCell(row.totalVolume()))
-           .append(",").append(csvCell(row.totalProfit()))
-           .append(",").append(csvCell(row.avgFeePerTx()))
-           .append(",").append(csvCell(row.lastTransactionAt()))
-           .append("\n");
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
     }
 
-    return csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-}
-private String csvCell(Object value) {
-    if (value == null) {
-        return "\"\"";
+    private List<TransactionResponse> getFilteredTransactions(
+            String status,
+            String type,
+            Long userId,
+            String search,
+            LocalDate startDate,
+            LocalDate endDate,
+            String sortBy,
+            String sortDir
+    ) {
+        return businessService.getAllTransactions(
+                status, type, userId, search,
+                startDate, endDate, sortBy, sortDir
+        );
     }
 
-    String text = value.toString();
-    return "\"" + text.replace("\"", "\"\"") + "\"";
-}
+    private String csvCell(Object value) {
+        if (value == null) {
+            return "\"\"";
+        }
 
-@Transactional(readOnly = true)
-public ReportNotImplementedResponse prepareProfitByUserReportStub(
-        String sortBy,
-        String sortDir,
-        String format
-) {
-    String normalizedFormat = validateFormat(format);
-    List<UserProfitSummaryResponse> records = businessService.getProfitByUser(sortBy, sortDir, null);
+        String text = value.toString();
+        return "\"" + text.replace("\"", "\"\"") + "\"";
+    }
 
-    // TODO: REPORT - Generate PDF/CSV byte stream here from `records`
-    return new ReportNotImplementedResponse(
-            "Report generation not implemented yet",
-            "profit-by-user",
-            normalizedFormat,
-            records.size()
-    );
-}
+    @Transactional(readOnly = true)
+    public ReportNotImplementedResponse prepareProfitByUserReportStub(
+            String sortBy,
+            String sortDir,
+            String format
+    ) {
+        String normalizedFormat = validateFormat(format);
+        List<UserProfitSummaryResponse> records =
+                businessService.getProfitByUser(sortBy, sortDir, null);
+
+        return new ReportNotImplementedResponse(
+                "Report generation not implemented yet",
+                "profit-by-user",
+                normalizedFormat,
+                records.size()
+        );
+    }
+
     @Transactional(readOnly = true)
     public ReportNotImplementedResponse prepareTransactionsReportStub(
             Long userId,
@@ -238,9 +320,10 @@ public ReportNotImplementedResponse prepareProfitByUserReportStub(
     ) {
         String normalizedFormat = validateFormat(format);
         List<TransactionResponse> records = businessService.getAllTransactions(
-                null, null, userId, null, startDate, endDate, "createdAt", "desc");
+                null, null, userId, null,
+                startDate, endDate, "createdAt", "desc"
+        );
 
-        // TODO: REPORT - Generate PDF/CSV byte stream here from `records`
         return new ReportNotImplementedResponse(
                 "Report generation not implemented yet",
                 "transactions",
@@ -249,7 +332,6 @@ public ReportNotImplementedResponse prepareProfitByUserReportStub(
         );
     }
 
- 
     @Transactional(readOnly = true)
     public ReportNotImplementedResponse prepareThreatsReportStub(
             String severity,
@@ -258,9 +340,11 @@ public ReportNotImplementedResponse prepareProfitByUserReportStub(
             String format
     ) {
         String normalizedFormat = validateFormat(format);
-        List<SecurityEventResponse> records = securityAdminService.getEventsForExport(severity, startDate, endDate);
+        List<SecurityEventResponse> records =
+                securityAdminService.getEventsForExport(
+                        severity, startDate, endDate
+                );
 
-        // TODO: REPORT - Generate PDF/CSV byte stream here from `records`
         return new ReportNotImplementedResponse(
                 "Report generation not implemented yet",
                 "threats",
@@ -270,10 +354,16 @@ public ReportNotImplementedResponse prepareProfitByUserReportStub(
     }
 
     private String validateFormat(String format) {
-        String fmt = (format == null || format.isBlank()) ? "csv" : format.trim().toLowerCase(Locale.ROOT);
+        String fmt = (format == null || format.isBlank())
+                ? "csv" : format.trim().toLowerCase(Locale.ROOT);
+
         if (!"csv".equals(fmt) && !"pdf".equals(fmt)) {
-            throw new BadRequestException("Unsupported export format '" + format + "'. Allowed: pdf, csv");
+            throw new BadRequestException(
+                    "Unsupported export format '" + format
+                            + "'. Allowed: pdf, csv"
+            );
         }
+
         return fmt;
     }
 }

@@ -1,6 +1,7 @@
 com\miniwallet\dto\BusinessDtos.class
 com\miniwallet\entity\enums\Severity.class
 com\miniwallet\exception\BadRequestException.class
+com\miniwallet\config\SecurityConfig.class
 com\miniwallet\entity\User.class
 com\miniwallet\dto\BusinessDtos$UserProfitSummaryResponse.class
 com\miniwallet\dto\ReportDtos.class
@@ -11,6 +12,7 @@ com\miniwallet\dto\SecurityDtos$UpdateAccountStatusRequest.class
 com\miniwallet\entity\Wallet.class
 com\miniwallet\entity\enums\Role.class
 com\miniwallet\dto\SecurityDtos$SecurityEventResponse.class
+com\miniwallet\config\PasswordConfig.class
 com\miniwallet\repository\WalletRepository.class
 com\miniwallet\dto\SecurityDtos$SimulateSecurityEventRequest.class
 com\miniwallet\exception\ForbiddenActionException.class
@@ -36,9 +38,11 @@ com\miniwallet\exception\ConflictException.class
 com\miniwallet\exception\GlobalExceptionHandler.class
 com\miniwallet\entity\OtpVerification.class
 com\miniwallet\dto\WalletDtos$TransactionResponse.class
+com\miniwallet\config\JwtConfig.class
 com\miniwallet\entity\SecurityEvent$SecurityEventBuilder.class
 com\miniwallet\exception\ResourceNotFoundException.class
 com\miniwallet\controller\AuthController.class
+com\miniwallet\dto\AuthDtos$AuthResponse.class
 com\miniwallet\entity\Transaction$TransactionBuilder.class
 com\miniwallet\controller\SecurityAdminController.class
 com\miniwallet\entity\enums\AuthProvider.class
@@ -54,7 +58,7 @@ com\miniwallet\repository\TransactionRepository.class
 com\miniwallet\controller\WalletController.class
 com\miniwallet\service\OtpService.class
 com\miniwallet\service\WalletService$ReceiptResourceData.class
-com\miniwallet\config\CorsConfig.class
+com\miniwallet\config\CustomUserDetailsService.class
 com\miniwallet\dto\BusinessDtos$DeclineDepositRequest.class
 com\miniwallet\dto\AuthDtos$LoginRequest.class
 com\miniwallet\repository\OtpVerificationRepository.class
@@ -71,5 +75,6 @@ com\miniwallet\dto\WalletDtos.class
 com\miniwallet\repository\PlatformProfileRepository.class
 com\miniwallet\controller\BusinessController.class
 com\miniwallet\dto\AuthDtos$ForgotPasswordSendOtpRequest.class
+com\miniwallet\security\CustomUserDetails.class
 com\miniwallet\service\AuthService.class
 com\miniwallet\entity\enums\TransactionType.class

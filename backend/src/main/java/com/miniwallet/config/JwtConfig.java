@@ -19,35 +19,34 @@ import java.nio.charset.StandardCharsets;
 @Configuration
 public class JwtConfig {
 
-    @Value("${app.jwt.secret}")
-    private String jwtSecret;
+	@Value("${app.jwt.secret}")
+	private String jwtSecret;
 
-    private SecretKey secretKey() {
-        byte[] keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
-        return new SecretKeySpec(keyBytes, "HmacSHA256");
-    }
+	private SecretKey secretKey() {
+		byte[] keyBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
+		return new SecretKeySpec(keyBytes, "HmacSHA256");
+	}
 
-    @Bean
-    public JwtEncoder jwtEncoder() {
-        return new NimbusJwtEncoder(new ImmutableSecret<>(secretKey()));
-    }
+	@Bean
+	public JwtEncoder jwtEncoder() {
+		return new NimbusJwtEncoder(new ImmutableSecret<>(secretKey()));
+	}
 
-    @Bean
-    public JwtDecoder jwtDecoder() {
-        return NimbusJwtDecoder.withSecretKey(secretKey())
-                .macAlgorithm(MacAlgorithm.HS256)
-                .build();
-    }
+	@Bean
+	public JwtDecoder jwtDecoder() {
+		return NimbusJwtDecoder.withSecretKey(secretKey()).macAlgorithm(MacAlgorithm.HS256).build();
+	}
 
-    @Bean
-    public JwtAuthenticationConverter jwtAuthenticationConverter() {
-        JwtGrantedAuthoritiesConverter rolesConverter = new JwtGrantedAuthoritiesConverter();
-        rolesConverter.setAuthoritiesClaimName("role");
-        // Your Role enum already has ROLE_ prefix (ROLE_USER, ROLE_BUSINESS, ROLE_SEC_ADMIN)
-        rolesConverter.setAuthorityPrefix("");
+	@Bean
+	public JwtAuthenticationConverter jwtAuthenticationConverter() {
+		JwtGrantedAuthoritiesConverter rolesConverter = new JwtGrantedAuthoritiesConverter();
+		rolesConverter.setAuthoritiesClaimName("role");
+		// Your Role enum already has ROLE_ prefix (ROLE_USER, ROLE_BUSINESS,
+		// ROLE_SEC_ADMIN)
+		rolesConverter.setAuthorityPrefix("");
 
-        JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
-        converter.setJwtGrantedAuthoritiesConverter(rolesConverter);
-        return converter;
-    }
+		JwtAuthenticationConverter converter = new JwtAuthenticationConverter();
+		converter.setJwtGrantedAuthoritiesConverter(rolesConverter);
+		return converter;
+	}
 }

@@ -1,3 +1,4 @@
+
 package com.miniwallet.controller;
 
 import com.miniwallet.dto.ReportDtos.ReportNotImplementedResponse;
@@ -16,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.LocalDate;
 
-// TODO: SECURITY - Protect /api/reports/** by role (ROLE_BUSINESS for profit/tx exports, ROLE_SEC_ADMIN for threat exports)
 @RestController
 @RequestMapping("/api/reports")
 @RequiredArgsConstructor
@@ -29,61 +29,75 @@ public class ReportController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Long userId,
+            @RequestParam(required = false) String search,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(defaultValue = "createdAt") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDir,
             @RequestParam(defaultValue = "pdf") String format
     ) {
-        if (!"pdf".equalsIgnoreCase(format)) {
-            throw new BadRequestException(
-                    "Unsupported export format. Currently only PDF is supported."
+        if ("csv".equalsIgnoreCase(format)) {
+            byte[] csv = reportService.generateTransactionsCsv(
+                    status, type, userId, search,
+                    startDate, endDate, sortBy, sortDir
             );
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"transactions-report.csv\"")
+                    .body(csv);
         }
 
-        byte[] pdf = reportService.generateTransactionsPdf(
-                status, type, userId, startDate, endDate
+        if ("pdf".equalsIgnoreCase(format)) {
+            byte[] pdf = reportService.generateTransactionsPdf(
+                    status, type, userId, search,
+                    startDate, endDate, sortBy, sortDir
+            );
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"transactions-report.pdf\"")
+                    .body(pdf);
+        }
+
+        throw new BadRequestException(
+                "Unsupported export format. Allowed: pdf, csv"
         );
-
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"transactions-report.pdf\""
-                )
-                .body(pdf);
     }
-
 
     @GetMapping("/profit-by-user/export")
     public ResponseEntity<byte[]> exportProfitByUser(
             @RequestParam(defaultValue = "profit") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDir,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Long userId,
             @RequestParam(defaultValue = "pdf") String format
     ) {
         if ("csv".equalsIgnoreCase(format)) {
-
-            byte[] csv = reportService.generateProfitCsv();
+            byte[] csv = reportService.generateProfitCsv(
+                    sortBy, sortDir, search, userId
+            );
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
-                    .header(
-                            HttpHeaders.CONTENT_DISPOSITION,
-                            "attachment; filename=\"profit-report.csv\""
-                    )
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"profit-report.csv\"")
                     .body(csv);
         }
 
         if ("pdf".equalsIgnoreCase(format)) {
-
-            byte[] pdf = reportService.generateProfitPdf();
+            byte[] pdf = reportService.generateProfitPdf(
+                    sortBy, sortDir, search, userId
+            );
 
             return ResponseEntity.ok()
                     .contentType(MediaType.APPLICATION_PDF)
-                    .header(
-                            HttpHeaders.CONTENT_DISPOSITION,
-                            "attachment; filename=\"profit-report.pdf\""
-                    )
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"profit-report.pdf\"")
                     .body(pdf);
         }
 
@@ -95,13 +109,17 @@ public class ReportController {
     @GetMapping("/threats/export")
     public ResponseEntity<ReportNotImplementedResponse> exportThreats(
             @RequestParam(required = false) String severity,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
             @RequestParam(defaultValue = "csv") String format
     ) {
-        // TODO: REPORT - Generate PDF/CSV byte stream here and return Content-Disposition attachment
-        ReportNotImplementedResponse body = reportService.prepareThreatsReportStub(
-                severity, startDate, endDate, format);
+        ReportNotImplementedResponse body =
+                reportService.prepareThreatsReportStub(
+                        severity, startDate, endDate, format
+                );
+
         return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).body(body);
     }
 }

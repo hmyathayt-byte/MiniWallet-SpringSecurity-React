@@ -123,9 +123,9 @@ Transaction History & Details]]></text>
 			<element kind="textField" uuid="05f3e6cd-58b5-48f3-86fe-1ca6db9b31fa" x="480" y="42" width="100" height="30">
 				<expression><![CDATA[$F{senderWalletNumber}]]></expression>
 			</element>
-			<element kind="textField" uuid="cbc04c0a-8d7e-4b5c-9e8c-7726d65dd24a" x="480" y="70" width="100" height="30">
-				<expression><![CDATA[$F{receiverWalletNumber}]]></expression>
-			</element>
+			<element kind="textField" uuid="d2c716d5-2ac9-4800-88ba-fb89e23cb75c" x="480" y="102" width="250" height="30">
+    <expression><![CDATA[$F{description}]]></expression>
+</element>
 			<element kind="textField" uuid="d2c716d5-2ac9-4800-88ba-fb89e23cb75c" x="480" y="102" width="100" height="30">
 				<expression><![CDATA[$F{receiverWalletNumber}]]></expression>
 			</element>
