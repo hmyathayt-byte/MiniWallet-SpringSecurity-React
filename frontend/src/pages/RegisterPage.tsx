@@ -46,7 +46,7 @@ const handleVerifyAndRegister = async (e: React.FormEvent) => {
   setSubmitting(true);
 
   try {
-    const auth = await walletApi.register({
+    const registeredUser = await walletApi.register({
       username,
       email,
       fullName,
@@ -54,25 +54,27 @@ const handleVerifyAndRegister = async (e: React.FormEvent) => {
       otpCode,
     });
 
+    // Register API returns UserProfile.
+    // Login API returns AuthResponse, which setSessionUser expects.
+    const auth = await walletApi.login(username, password);
     setSessionUser(auth);
 
     await refreshDemoUsers();
 
     showToast(
-      `Account & MMK wallet (${auth.user.walletNumber}) created!`,
+      `Account & MMK wallet (${registeredUser.walletNumber}) created!`,
       'success'
     );
 
     navigate('/wallet');
   } catch (err) {
     setError(
-      extractApiError(err, 'OTP verification or registration failed')
+      extractApiError(err, 'OTP verification, registration, or login failed')
     );
   } finally {
     setSubmitting(false);
   }
 };
-
 
   const handleResendOtp = async () => {
     setError(null);

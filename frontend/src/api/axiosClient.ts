@@ -13,10 +13,15 @@ const axiosClient = axios.create({
 
 axiosClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+    const isAuthEndpoint = config.url?.startsWith('/api/auth/');
 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+    if (!isAuthEndpoint) {
+      const token = localStorage.getItem(ACCESS_TOKEN_STORAGE_KEY);
+
+      if (token) {
+        config.headers = config.headers ?? {};
+        config.headers.Authorization = `Bearer ${token}`;
+      }
     }
 
     return config;
@@ -28,8 +33,13 @@ axiosClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
-      localStorage.removeItem(DEMO_USER_STORAGE_KEY);
+      console.error(
+        'Authentication failed: JWT token is missing, expired, or invalid.'
+      );
+    }
+
+    if (error.response?.status === 403) {
+      console.error('Access denied: insufficient permissions.');
     }
 
     return Promise.reject(error);

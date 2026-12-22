@@ -1,9 +1,26 @@
+
 export type Role = 'ROLE_USER' | 'ROLE_BUSINESS' | 'ROLE_SEC_ADMIN';
-export type AuthProvider = 'LOCAL' | 'OIDC' | 'LDAP' | 'SAML' | 'KERBEROS';
+
+export type AuthProvider =
+  | 'LOCAL'
+  | 'OIDC'
+  | 'LDAP'
+  | 'SAML'
+  | 'KERBEROS';
+
 export type AccountStatus = 'ACTIVE' | 'LOCKED' | 'BANNED';
+
 export type WalletStatus = 'ACTIVE' | 'FROZEN';
+
 export type TransactionType = 'DEPOSIT' | 'TRANSFER';
-export type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FLAGGED' | 'FAILED' | 'DECLINED';
+
+export type TransactionStatus =
+  | 'PENDING'
+  | 'COMPLETED'
+  | 'FLAGGED'
+  | 'FAILED'
+  | 'DECLINED';
+
 export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export interface UserProfile {
@@ -20,6 +37,14 @@ export interface UserProfile {
   walletStatus: WalletStatus | null;
   balance: number;
   createdAt: string;
+}
+
+/** JWT login response from the backend */
+export interface AuthResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: UserProfile;
 }
 
 export interface OtpDispatchResponse {

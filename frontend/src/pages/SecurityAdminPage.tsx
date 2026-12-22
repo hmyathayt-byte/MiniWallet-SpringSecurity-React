@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  Download,
   Lock,
   Radio,
   RefreshCw,
@@ -139,20 +138,7 @@ export const SecurityAdminPage: React.FC = () => {
     }
   };
 
-  const handleExportThreatsStub = async (format: 'pdf' | 'csv') => {
-    try {
-      const res = await walletApi.exportReportStub('threats', {
-        severity: severityFilter !== 'ALL' ? severityFilter : undefined,
-        format,
-      });
-      showToast(
-        `${res.message} (${res.format.toUpperCase()} • ${res.recordCount} threat events ready)`,
-        'info'
-      );
-    } catch (err) {
-      showToast(extractApiError(err, 'Threat export stub failed'), 'error');
-    }
-  };
+  
 
   const renderSeverityBadge = (severity: Severity) => {
     const badgeClass =
@@ -251,26 +237,8 @@ export const SecurityAdminPage: React.FC = () => {
               Pre-hardening event feed (manual fetch; ready for SSE / WebSocket upgrade)
             </p>
           </div>
-
-          <div className="containment-actions">
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={() => void handleExportThreatsStub('pdf')}
-            >
-              <Download size={14} />
-              <span>Export Threat Report (PDF)</span>
-            </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => void handleExportThreatsStub('csv')}
-            >
-              <Download size={14} />
-              <span>CSV</span>
-            </button>
-          </div>
-        </div>
+</div>
+          
 
         <div className="toolbar">
           <select

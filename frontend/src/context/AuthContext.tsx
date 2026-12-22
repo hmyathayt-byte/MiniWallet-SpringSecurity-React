@@ -8,15 +8,15 @@ import React, {
 } from 'react';
 
 import {
-  ACCESS_TOKEN_STORAGE_KEY,
   DEMO_USER_STORAGE_KEY,
+  ACCESS_TOKEN_STORAGE_KEY,
 } from '../api/axiosClient';
 
 import { walletApi } from '../api/walletApi';
 
 import type {
-  AuthResponse,
   UserProfile,
+  AuthResponse,
 } from '../types/models';
 
 import { useToast } from './ToastContext';
@@ -61,73 +61,101 @@ export const AuthProvider: React.FC<{
 
   const { showToast } = useToast();
 
-  const persistSession = useCallback((auth: AuthResponse | null) => {
-    if (auth) {
-      setUser(auth.user);
+  // Save or clear authenticated user.
+  const persistUser = useCallback((nextUser: UserProfile | null) => {
+    setUser(nextUser);
 
+    if (nextUser) {
       localStorage.setItem(
         DEMO_USER_STORAGE_KEY,
-        JSON.stringify(auth.user)
-      );
-
-      localStorage.setItem(
-        ACCESS_TOKEN_STORAGE_KEY,
-        auth.accessToken
+        JSON.stringify(nextUser)
       );
     } else {
-      setUser(null);
       localStorage.removeItem(DEMO_USER_STORAGE_KEY);
       localStorage.removeItem(ACCESS_TOKEN_STORAGE_KEY);
     }
   }, []);
 
-  const refreshDemoUsers = useCallback(async (): Promise<UserProfile[]> => {
-    try {
-      const list = await walletApi.getDemoUsers();
-      setDemoUsers(list);
-      return list;
-    } catch {
-      return [];
-    } finally {
-      setLoadingDemoUsers(false);
-    }
-  }, []);
+  // Load demo users without replacing the logged-in user.
+  const refreshDemoUsers = useCallback(
+    async (): Promise<UserProfile[]> => {
+      try {
+        const list = await walletApi.getDemoUsers();
+
+        const safeList = Array.isArray(list) ? list : [];
+
+        setDemoUsers(safeList);
+
+        return safeList;
+      } catch (error) {
+        console.error('Failed to load demo users:', error);
+        return [];
+      } finally {
+        setLoadingDemoUsers(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
     void refreshDemoUsers();
   }, [refreshDemoUsers]);
 
+  // Login with JWT.
   const login = useCallback(
     async (
       username: string,
       password: string
     ): Promise<UserProfile> => {
-      const auth = await walletApi.login(username, password);
+      const response = await walletApi.login(username, password);
 
-      persistSession(auth);
+      if (!response.accessToken || !response.user) {
+        throw new Error(
+          'Login response does not contain a valid access token.'
+        );
+      }
 
-      return auth.user;
+      localStorage.setItem(
+        ACCESS_TOKEN_STORAGE_KEY,
+        response.accessToken
+      );
+
+      persistUser(response.user);
+
+      return response.user;
     },
-    [persistSession]
+    [persistUser]
   );
 
+  // Logout and remove JWT.
   const logout = useCallback(() => {
-    persistSession(null);
+    persistUser(null);
     showToast('Signed out successfully', 'info');
-  }, [persistSession, showToast]);
+  }, [persistUser, showToast]);
 
+  // Restore session from AuthResponse.
   const setSessionUser = useCallback(
     (auth: AuthResponse) => {
-      persistSession(auth);
+      if (!auth?.accessToken || !auth?.user) {
+        throw new Error('Invalid authentication response.');
+      }
+
+      localStorage.setItem(
+        ACCESS_TOKEN_STORAGE_KEY,
+        auth.accessToken
+      );
+
+      persistUser(auth.user);
     },
-    [persistSession]
+    [persistUser]
   );
 
+  // Demo persona switching is disabled for JWT authentication.
   const switchDemoUser = useCallback(
     async (_usernameOrId: string | number) => {
       showToast(
-        'Please sign in with the selected demo account.',
-        'info'
+        'Demo persona switching is disabled. Please sign in with the account you want to use.',
+        'warning'
       );
     },
     [showToast]

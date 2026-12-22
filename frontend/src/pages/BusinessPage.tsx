@@ -207,18 +207,47 @@ export const BusinessPage: React.FC = () => {
     }
   };
 
-  const handleExportProfitPdf = async () => {
+  
+
+  
+const handleExportTransactions = async () => {
   try {
-    const blob = await walletApi.exportProfitPdf({
-      sortBy: profitSortBy,
-      sortDir: profitSortDir,
+    const blob = await walletApi.exportTransactionsPdf({
+      status: txStatusFilter,
+      type: txTypeFilter,
+      userId: selectedUserFilter?.userId ?? undefined,
+      startDate: txStartDate || undefined,
+      endDate: txEndDate || undefined,
+    });
+
+    downloadPdf(blob, 'transactions-report.pdf');
+    showToast('Transactions PDF downloaded successfully.', 'success');
+  } catch (err) {
+    showToast(
+      extractApiError(err, 'Transactions PDF export failed'),
+      'error'
+    );
+  }
+};
+
+const handleExportTransactionsCsv = async () => {
+  try {
+    const blob = await walletApi.exportTransactionsCsv({
+      status: txStatusFilter,
+      type: txTypeFilter,
+      userId: selectedUserFilter?.userId ?? undefined,
+      search: txSearch || undefined,
+      startDate: txStartDate || undefined,
+      endDate: txEndDate || undefined,
+      sortBy: txSortBy,
+      sortDir: txSortDir,
     });
 
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
 
     link.href = url;
-    link.download = 'profit-report.pdf';
+    link.download = 'transactions-report.csv';
 
     document.body.appendChild(link);
     link.click();
@@ -228,26 +257,43 @@ export const BusinessPage: React.FC = () => {
       window.URL.revokeObjectURL(url);
     }, 1000);
 
-    showToast('Profit PDF exported successfully!', 'success');
+    showToast('Transactions CSV downloaded successfully.', 'success');
   } catch (err) {
     showToast(
-      extractApiError(err, 'Failed to export profit PDF'),
+      extractApiError(err, 'Transactions CSV export failed'),
       'error'
     );
   }
 };
+
+const handleExportProfitPdf = async () => {
+  try {
+    const blob = await walletApi.exportProfitPdf();
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+
+    link.href = url;
+    link.download = 'profit-report.pdf';
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+    showToast('Profit PDF downloaded successfully.', 'success');
+  } catch (err) {
+    showToast(extractApiError(err, 'Profit PDF export failed'), 'error');
+  }
+};
 const handleExportProfitCsv = async () => {
   try {
-    const blob = await walletApi.exportProfitCsv({
-      sortBy: profitSortBy,
-      sortDir: profitSortDir,
-    });
+    const blob = await walletApi.exportProfitCsv();
 
-    const url = window.URL.createObjectURL(
-      new Blob([blob], { type: 'text/csv;charset=utf-8;' })
-    );
-
+    const url = window.URL.createObjectURL(blob);
     const link = document.createElement('a');
+
     link.href = url;
     link.download = 'profit-report.csv';
 
@@ -259,44 +305,17 @@ const handleExportProfitCsv = async () => {
       window.URL.revokeObjectURL(url);
     }, 1000);
 
-    showToast('Profit CSV exported successfully!', 'success');
+    showToast('Profit CSV downloaded successfully.', 'success');
   } catch (err) {
     showToast(
-      extractApiError(err, 'Failed to export profit CSV'),
+      extractApiError(err, 'Profit CSV export failed'),
       'error'
     );
   }
 };
-  const handleExportTransactions = async () => {
-    try {
-      const blob = await walletApi.exportTransactionsPdf({
-        status: txStatusFilter,
-        type: txTypeFilter,
-        userId: selectedUserFilter?.userId ?? undefined,
-        startDate: txStartDate || undefined,
-        endDate: txEndDate || undefined,
-      });
 
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-
-      link.href = url;
-      link.download = 'transactions-report.pdf';
-
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-
-      window.setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-      }, 1000);
-
-      showToast('Transactions PDF exported successfully!', 'success');
-    } catch (err) {
-      showToast(extractApiError(err, 'Failed to export transactions PDF'), 'error');
-    }
-  };
-
+    
+  
   const renderStatusBadge = (status: TransactionRecord['status']) => {
     switch (status) {
       case 'COMPLETED':
@@ -311,7 +330,23 @@ const handleExportProfitCsv = async () => {
         return <span className="badge badge-muted">{status}</span>;
     }
   };
+const downloadPdf = (blob: Blob, filename: string) => {
+  const url = window.URL.createObjectURL(
+    new Blob([blob], { type: 'application/pdf' })
+  );
 
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+  window.setTimeout(() => {
+    window.URL.revokeObjectURL(url);
+  }, 1000);
+};
   return (
     <div>
       <div className="page-header">
@@ -545,7 +580,7 @@ const handleExportProfitCsv = async () => {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => void handleExportProfitPdf()}
+             onClick={() => void handleExportProfitPdf()}
             >
               <Download size={14} />
               <span>Export Profit Report (PDF)</span>
@@ -688,15 +723,16 @@ const handleExportProfitCsv = async () => {
               <Download size={14} />
               <span>Export Transactions (PDF)</span>
             </button>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              disabled
-              title="Transactions CSV export is not implemented yet"
-            >
-              <Download size={14} />
-              <span>CSV (Coming Soon)</span>
-            </button>
+            
+<button
+  type="button"
+  className="btn btn-ghost btn-sm"
+  onClick={() => void handleExportTransactionsCsv()}
+>
+  <Download size={14} />
+  <span>Export Transactions (CSV)</span>
+</button>
+
           </div>
         </div>
 
